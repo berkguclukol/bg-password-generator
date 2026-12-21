@@ -41,6 +41,7 @@
 
                 <SelectorBar x:Name="ModeSelector" AutomationProperties.Name="Sections">
                     <SelectorBarItem x:Name="PasswordModeItem" Text="Password" IsSelected="True" />
+                    <SelectorBarItem x:Name="PassphraseModeItem" Text="Passphrase" />
                     <SelectorBarItem x:Name="UuidModeItem" Text="UUID" />
                     <SelectorBarItem x:Name="HashModeItem" Text="Hash / Base64" />
                     <SelectorBarItem x:Name="AboutModeItem" Text="About" />
@@ -136,6 +137,31 @@
                                 </Grid>
                             </StackPanel>
 
+                            <StackPanel x:Name="PassphraseOptions" Spacing="12" Visibility="Collapsed">
+                                <TextBlock x:Name="WordsText" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                <Slider
+                                    x:Name="WordsSlider"
+                                    StepFrequency="1"
+                                    AutomationProperties.Name="Number of words" />
+                                <Grid ColumnSpacing="24" RowSpacing="4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <ComboBox
+                                        x:Name="SeparatorBox"
+                                        HorizontalAlignment="Stretch"
+                                        Header="Separator"
+                                        AutomationProperties.AutomationId="SeparatorBox" />
+                                    <ToggleSwitch x:Name="CapitalizeToggle" Grid.Column="1" Header="Capitalize words" OnContent="" OffContent="" />
+                                    <ToggleSwitch x:Name="PassphraseNumberToggle" Grid.Row="1" Header="Add a number" OnContent="" OffContent="" />
+                                </Grid>
+                            </StackPanel>
+
                             <Grid x:Name="UuidOptions" ColumnSpacing="24" Visibility="Collapsed">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -221,9 +247,10 @@
                         </StackPanel>
 
                         <TextBlock TextWrapping="Wrap">
-                            Creates strong passwords and random UUIDs, and hashes or encodes text. Everything happens
-                            on this device; nothing you generate or enter is stored or sent anywhere. The only network
-                            request is the update check against the project's GitHub releases.
+                            Creates strong passwords, passphrases and random UUIDs, and hashes or encodes text.
+                            Everything happens on this device; nothing you generate or enter is stored or sent anywhere.
+                            Only your options are remembered. The only network request is the update check against the
+                            project's GitHub releases.
                         </TextBlock>
 
                         <StackPanel Orientation="Horizontal" Spacing="12">
@@ -243,10 +270,11 @@
                             <HyperlinkButton Content="Privacy" NavigateUri="https://github.com/berkguclukol/bg-password-generator/blob/main/PRIVACY.md" />
                         </StackPanel>
 
-                        <TextBlock
-                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Style="{StaticResource CaptionTextBlockStyle}"
-                            Text="© 2021–2026 Berk Güçlükol · MIT License" />
+                        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap">
+                            <Run Text="© 2021–2026 Berk Güçlükol · MIT License. Passphrases use the" />
+                            <Hyperlink NavigateUri="https://www.eff.org/dice">EFF Large Wordlist</Hyperlink>
+                            <Run Text="(CC BY 4.0)." />
+                        </TextBlock>
                     </StackPanel>
                 </Border>
             </StackPanel>

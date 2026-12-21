@@ -1,14 +1,14 @@
 # Privacy
 
-_Last updated: November 17, 2026_
+_Last updated: December 21, 2026_
 
 BG Password Generator is a small tool that does its work on your device. It has no accounts, no telemetry, no analytics and no ads, and the developer receives no data from it.
 
 Everything below describes the Windows app unless it says otherwise. The web version differs in a few ways; see [Web version](#web-version).
 
-## Passwords and UUIDs
+## Passwords, passphrases and UUIDs
 
-- Passwords and UUIDs are generated on your device with the operating system's cryptographically secure random number generator.
+- Passwords, passphrases and UUIDs are generated on your device with the operating system's cryptographically secure random number generator. Passphrase words come from a word list built into the app.
 - They are never saved to disk, written to logs or sent over the network. They exist only in the app's memory and are gone when it closes.
 
 ## Text you hash or encode
@@ -18,7 +18,7 @@ Everything below describes the Windows app unless it says otherwise. The web ver
 
 ## Clipboard
 
-- A copied **password, hash or Base64 result** (including one copied from the taskbar menu) is kept out of Windows clipboard history (Win+V) and out of cloud clipboard sync between your devices. It is removed from the clipboard after 30 seconds or when the app closes, unless you've copied something else since. While it's on the clipboard, other programs on your computer can read it, as with anything you copy.
+- A copied **password, passphrase, hash or Base64 result** (including one copied from the taskbar menu) is kept out of Windows clipboard history (Win+V) and out of cloud clipboard sync between your devices. It is removed from the clipboard after 30 seconds or when the app closes, unless you've copied something else since. While it's on the clipboard, other programs on your computer can read it, as with anything you copy.
 - A copied **UUID** is treated like any other copied text: it can appear in clipboard history, it syncs if you've turned on cloud clipboard, and it stays on the clipboard after the app closes.
 
 ## Update check
@@ -31,6 +31,12 @@ This is the only time the app uses the network.
 - Like any web request, GitHub can see your IP address and the request itself. GitHub's handling of that data is covered by the [GitHub General Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 - Nothing is downloaded or installed unless you select **Update and restart**. If you're offline the check fails silently and the app works normally.
 
+## Saved options
+
+- The app remembers the options you choose, such as password length, character types, passphrase words and separator, UUID format and hash algorithm, in `settings.json`.
+- It never saves generated passwords, passphrases, UUIDs or hash results, or the text you type on the **Hash / Base64** page.
+- The file sits in the install folder described below, so uninstalling, or deleting a Portable folder, removes it too.
+
 ## Files on your device
 
 - The app's files and downloaded update packages live in its install folder (`%LocalAppData%\BgPasswordGenerator` for Setup, or wherever you extracted the Portable zip).
@@ -41,11 +47,11 @@ This is the only time the app uses the network.
 
 ## Web version
 
-The web version runs as WebAssembly in your browser. Passwords, UUIDs, hashes and the text you enter are handled there and are never sent to the server.
+The web version runs as WebAssembly in your browser. Passwords, passphrases, UUIDs, hashes and the text you enter are handled there and are never sent to the server.
 
 - **Network:** the page only loads its own files from the server hosting it, and its Content Security Policy blocks connections to any other host. It has no update check.
 - **Server:** whoever hosts the page can see your IP address and which files were requested, like any website. It can't see what you generate or enter. It does, however, deliver the code your browser runs, so use a copy you trust or host it yourself.
-- **Storage:** the page uses no cookies, local storage or other browser storage. Your browser may cache the page's own files.
+- **Storage:** the page keeps only your options, the same ones as the Windows app's `settings.json`, in this browser's local storage under `bg-password-generator.settings`. It uses no cookies and never stores generated values or the text you type. Clearing the site's data in your browser removes the options. Your browser may also cache the page's own files.
 - **Clipboard:** the protections described above don't apply. A browser page can't keep copied text out of clipboard history or cloud clipboard sync, and the page doesn't clear it later. Copied text stays on the clipboard until something replaces it. Use the Windows app if that matters to you.
 
 ## Questions

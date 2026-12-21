@@ -12,18 +12,25 @@ public sealed partial class MainWindow : Window
     private const int WindowHeight = 660;
     private const double PasswordFontSize = 26;
     private const double UuidFontSize = 18;
+    private const double PassphraseFontSize = 18;
+    private const int PassphraseMaxLines = 3;
     private const double HashFontSize = 14;
     private const int HashMaxLines = 6;
     private static readonly TimeSpan CopiedNoticeDuration = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan SaveDelay = TimeSpan.FromMilliseconds(500);
 
     private readonly ClipboardGuard _clipboard;
     private readonly AppUpdater _updater = AppUpdater.FromGitHub();
     private readonly DispatcherTimer _copiedNoticeTimer = new() { Interval = CopiedNoticeDuration };
+    private readonly GeneratorSettings _settings;
+    // Dragging a slider changes the options many times a second, so saving waits for a pause
+    private readonly DispatcherTimer _saveTimer = new() { Interval = SaveDelay };
     private bool _clipboardCheckedOnClose;
 
-    internal MainWindow(ClipboardGuard clipboard)
+    internal MainWindow(ClipboardGuard clipboard, GeneratorSettings settings)
     {
         _clipboard = clipboard;
+        _settings = settings;
         InitializeComponent();
 
         ExtendsContentIntoTitleBar = true;
@@ -36,14 +43,27 @@ public sealed partial class MainWindow : Window
 
         LengthSlider.Minimum = PasswordGenerator.MinLength;
         LengthSlider.Maximum = PasswordGenerator.MaxLength;
-        LengthSlider.Value = PasswordGenerator.DefaultLength;
-        LengthSlider.ValueChanged += (_, _) => UpdateLengthText();
+        WordsSlider.Minimum = PassphraseGenerator.MinWords;
+        WordsSlider.Maximum = PassphraseGenerator.MaxWords;
+        SeparatorBox.ItemsSource = PassphraseGenerator.Separators.Select(s => s.Label).ToList();
+        ShowSettings();
         UpdateLengthText();
+        UpdateWordsText();
+
+        // Subscribed after ShowSettings so loading the saved options doesn't count as a change
+        LengthSlider.ValueChanged += (_, _) => { UpdateLengthText(); OnOptionChanged(); };
+        WordsSlider.ValueChanged += (_, _) => { UpdateWordsText(); OnOptionChanged(); };
+        foreach (var toggle in new[] { UppercaseToggle, LowercaseToggle, NumbersToggle, SymbolsToggle, CapitalizeToggle, PassphraseNumberToggle, UuidUppercaseToggle, UuidHyphensToggle })
+        {
+            toggle.Toggled += (_, _) => OnOptionChanged();
+        }
+        SeparatorBox.SelectionChanged += (_, _) => OnOptionChanged();
+        _saveTimer.Tick += (_, _) => SaveSettings();
 
         ModeSelector.SelectionChanged += (_, _) => ApplyMode();
         HashInput.TextChanged += (_, _) => Render();
-        HashOperation.SelectionChanged += (_, _) => Render();
-        HashUppercaseToggle.Toggled += (_, _) => Render();
+        HashOperation.SelectionChanged += (_, _) => { OnOptionChanged(); Render(); };
+        HashUppercaseToggle.Toggled += (_, _) => { OnOptionChanged(); Render(); };
 
         _copiedNoticeTimer.Tick += (_, _) =>
         {
@@ -73,6 +93,8 @@ public sealed partial class MainWindow : Window
         Activate();
         SetForegroundWindow(WinRT.Interop.WindowNative.GetWindowHandle(this));
     }
+
+    private bool IsPassphraseMode => ModeSelector.SelectedItem == PassphraseModeItem;
 
     private bool IsUuidMode => ModeSelector.SelectedItem == UuidModeItem;
 
@@ -105,20 +127,25 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        var passphrase = IsPassphraseMode;
         var uuid = IsUuidMode;
         var hash = IsHashMode;
-        PasswordOptions.Visibility = VisibleIf(!uuid && !hash);
+        PasswordOptions.Visibility = VisibleIf(!passphrase && !uuid && !hash);
+        PassphraseOptions.Visibility = VisibleIf(passphrase);
         UuidOptions.Visibility = VisibleIf(uuid);
         HashOptions.Visibility = VisibleIf(hash);
         // Hash results follow the input, so there's nothing to generate
         GenerateButton.Visibility = VisibleIf(!hash);
         RegenerateButton.Visibility = VisibleIf(!hash);
-        OptionsTitle.Text = hash ? "Hash or encode text." : uuid ? "Customize your UUID." : "Customize your password.";
-        GenerateButtonText.Text = uuid ? "Generate UUID" : "Generate Password";
-        // A 36-character UUID doesn't fit at the password size, and hash results can run over several lines
-        ResultText.FontSize = hash ? HashFontSize : uuid ? UuidFontSize : PasswordFontSize;
-        ResultText.TextWrapping = hash ? TextWrapping.Wrap : TextWrapping.NoWrap;
-        ResultText.MaxLines = hash ? HashMaxLines : 0;
+        OptionsTitle.Text = hash ? "Hash or encode text."
+            : uuid ? "Customize your UUID."
+            : passphrase ? "Customize your passphrase."
+            : "Customize your password.";
+        GenerateButtonText.Text = uuid ? "Generate UUID" : passphrase ? "Generate Passphrase" : "Generate Password";
+        // UUIDs and passphrases don't fit at the password size, and passphrases and hash results can wrap
+        ResultText.FontSize = hash ? HashFontSize : passphrase ? PassphraseFontSize : uuid ? UuidFontSize : PasswordFontSize;
+        ResultText.TextWrapping = hash || passphrase ? TextWrapping.Wrap : TextWrapping.NoWrap;
+        ResultText.MaxLines = hash ? HashMaxLines : passphrase ? PassphraseMaxLines : 0;
         ResultText.IsTextSelectionEnabled = hash;
         CopiedInfoBar.IsOpen = false;
         Render();
@@ -126,11 +153,65 @@ public sealed partial class MainWindow : Window
 
     private void UpdateLengthText() => LengthText.Text = $"Password length : {(int)LengthSlider.Value}";
 
+    private void UpdateWordsText() => WordsText.Text = $"Words : {(int)WordsSlider.Value}";
+
+    private string SelectedSeparator => PassphraseGenerator.Separators[Math.Max(SeparatorBox.SelectedIndex, 0)].Value;
+
+    private void ShowSettings()
+    {
+        LengthSlider.Value = _settings.PasswordLength;
+        UppercaseToggle.IsOn = _settings.Uppercase;
+        LowercaseToggle.IsOn = _settings.Lowercase;
+        NumbersToggle.IsOn = _settings.Numbers;
+        SymbolsToggle.IsOn = _settings.Symbols;
+        WordsSlider.Value = _settings.PassphraseWords;
+        SeparatorBox.SelectedIndex = PassphraseGenerator.Separators.ToList().FindIndex(s => s.Value == _settings.PassphraseSeparator);
+        CapitalizeToggle.IsOn = _settings.PassphraseCapitalize;
+        PassphraseNumberToggle.IsOn = _settings.PassphraseNumber;
+        UuidUppercaseToggle.IsOn = _settings.UuidUppercase;
+        UuidHyphensToggle.IsOn = _settings.UuidHyphens;
+        HashOperation.SelectedIndex = (int)_settings.HashOperation;
+        HashUppercaseToggle.IsOn = _settings.HashUppercase;
+    }
+
+    private void OnOptionChanged()
+    {
+        _settings.PasswordLength = (int)LengthSlider.Value;
+        _settings.Uppercase = UppercaseToggle.IsOn;
+        _settings.Lowercase = LowercaseToggle.IsOn;
+        _settings.Numbers = NumbersToggle.IsOn;
+        _settings.Symbols = SymbolsToggle.IsOn;
+        _settings.PassphraseWords = (int)WordsSlider.Value;
+        _settings.PassphraseSeparator = SelectedSeparator;
+        _settings.PassphraseCapitalize = CapitalizeToggle.IsOn;
+        _settings.PassphraseNumber = PassphraseNumberToggle.IsOn;
+        _settings.UuidUppercase = UuidUppercaseToggle.IsOn;
+        _settings.UuidHyphens = UuidHyphensToggle.IsOn;
+        _settings.HashOperation = (TextOperation)HashOperation.SelectedIndex;
+        _settings.HashUppercase = HashUppercaseToggle.IsOn;
+        _saveTimer.Stop();
+        _saveTimer.Start();
+    }
+
+    private void SaveSettings()
+    {
+        _saveTimer.Stop();
+        SettingsStore.Save(_settings);
+    }
+
     private void Render()
     {
         if (IsHashMode)
         {
             RenderHash();
+            return;
+        }
+
+        if (IsPassphraseMode)
+        {
+            var words = (int)WordsSlider.Value;
+            ResultText.Text = PassphraseGenerator.Generate(words, SelectedSeparator, CapitalizeToggle.IsOn, PassphraseNumberToggle.IsOn);
+            DetailText.Text = $"About {PassphraseGenerator.EntropyBits(words, PassphraseNumberToggle.IsOn):0} bits of entropy · {words} words from the EFF word list";
             return;
         }
 
@@ -275,6 +356,10 @@ public sealed partial class MainWindow : Window
     // Clipboard reads are async, so hold the close until the check finishes, then close again
     private async void OnClosing(AppWindow sender, AppWindowClosingEventArgs args)
     {
+        if (_saveTimer.IsEnabled)
+        {
+            SaveSettings();
+        }
         if (!_clipboard.HasCopied || _clipboardCheckedOnClose)
         {
             return;

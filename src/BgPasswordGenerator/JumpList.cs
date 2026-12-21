@@ -12,7 +12,7 @@ internal static class JumpList
     private static readonly (string Arguments, string Title, string Description)[] Tasks =
     [
         (StartupCommands.CopyPasswordArgument, "Copy new password",
-            "Copies a new 18-character password without opening the window. It's cleared from the clipboard after 30 seconds."),
+            "Copies a new password with your saved options, without opening the window. It's cleared from the clipboard after 30 seconds."),
         (StartupCommands.CopyUuidArgument, "Copy new UUID", "Copies a new random UUID without opening the window."),
         (StartupCommands.OpenHashArgument, "Hash or encode text", "Opens the Hash / Base64 tab."),
     ];

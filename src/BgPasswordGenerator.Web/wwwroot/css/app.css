@@ -184,6 +184,11 @@ button, select, textarea, input {
     line-height: 34px;
 }
 
+.result.passphrase {
+    font-size: 18px;
+    line-height: 26px;
+}
+
 .result.hash {
     display: -webkit-box;
     font-size: 14px;
@@ -442,7 +447,8 @@ select option {
         font-size: 22px;
     }
 
-    .result.uuid {
+    .result.uuid,
+    .result.passphrase {
         font-size: 16px;
     }
 }

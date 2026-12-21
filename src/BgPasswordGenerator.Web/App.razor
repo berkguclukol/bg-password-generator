@@ -25,8 +25,9 @@
                 </div>
             </div>
             <p>
-                Creates strong passwords and random UUIDs, and hashes or encodes text. Everything happens in your
-                browser; nothing you generate or enter is stored or sent anywhere. The page only loads its own files.
+                Creates strong passwords, passphrases and random UUIDs, and hashes or encodes text. Everything
+                happens in your browser; nothing you generate or enter is stored or sent anywhere. Only your options
+                are kept, in this browser's local storage. The page only loads its own files.
             </p>
             <p class="secondary">
                 Browsers can't keep copied text out of clipboard history or clear it later. The Windows app does both.
@@ -38,7 +39,10 @@
                 <a href="@(RepositoryUrl)/issues" target="_blank" rel="noopener noreferrer">Report an issue</a>
                 <a href="@(RepositoryUrl)/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">Privacy</a>
             </div>
-            <p class="caption secondary">© 2021–2026 Berk Güçlükol · MIT License</p>
+            <p class="caption secondary">
+                © 2021–2026 Berk Güçlükol · MIT License. Passphrases use the
+                <a href="https://www.eff.org/dice" target="_blank" rel="noopener noreferrer">EFF Large Wordlist</a> (CC BY 4.0).
+            </p>
         </section>
     }
     else
@@ -64,20 +68,38 @@
 
             @if (mode == Mode.Password)
             {
-                <label class="strong" for="length">Password length : @length</label>
-                <input id="length" type="range" min="@PasswordGenerator.MinLength" max="@PasswordGenerator.MaxLength" step="1" @bind="length" @bind:event="oninput" />
+                <label class="strong" for="length">Password length : @settings.PasswordLength</label>
+                <input id="length" type="range" min="@PasswordGenerator.MinLength" max="@PasswordGenerator.MaxLength" step="1" @bind="settings.PasswordLength" @bind:event="oninput" @bind:after="SaveSettingsAsync" />
                 <div class="toggle-grid">
-                    <label class="toggle"><span>Uppercase letters (A-Z)</span><input type="checkbox" role="switch" @bind="upper" /><span class="track"></span></label>
-                    <label class="toggle"><span>Lowercase letters (a-z)</span><input type="checkbox" role="switch" @bind="lower" /><span class="track"></span></label>
-                    <label class="toggle"><span>Numbers (0-9)</span><input type="checkbox" role="switch" @bind="numbers" /><span class="track"></span></label>
-                    <label class="toggle"><span>Symbols (e.g. $ % ^ &amp;)</span><input type="checkbox" role="switch" @bind="symbols" /><span class="track"></span></label>
+                    <label class="toggle"><span>Uppercase letters (A-Z)</span><input type="checkbox" role="switch" @bind="settings.Uppercase" @bind:after="SaveSettingsAsync" /><span class="track"></span></label>
+                    <label class="toggle"><span>Lowercase letters (a-z)</span><input type="checkbox" role="switch" @bind="settings.Lowercase" @bind:after="SaveSettingsAsync" /><span class="track"></span></label>
+                    <label class="toggle"><span>Numbers (0-9)</span><input type="checkbox" role="switch" @bind="settings.Numbers" @bind:after="SaveSettingsAsync" /><span class="track"></span></label>
+                    <label class="toggle"><span>Symbols (e.g. $ % ^ &amp;)</span><input type="checkbox" role="switch" @bind="settings.Symbols" @bind:after="SaveSettingsAsync" /><span class="track"></span></label>
+                </div>
+            }
+            else if (mode == Mode.Passphrase)
+            {
+                <label class="strong" for="words">Words : @settings.PassphraseWords</label>
+                <input id="words" type="range" min="@PassphraseGenerator.MinWords" max="@PassphraseGenerator.MaxWords" step="1" @bind="settings.PassphraseWords" @bind:event="oninput" @bind:after="SaveSettingsAsync" />
+                <div class="toggle-grid">
+                    <label class="field">
+                        <span>Separator</span>
+                        <select id="separator" @bind="settings.PassphraseSeparator" @bind:after="SaveSettingsAsync">
+                            @foreach (var (value, label) in PassphraseGenerator.Separators)
+                            {
+                                <option value="@value">@label</option>
+                            }
+                        </select>
+                    </label>
+                    <label class="toggle"><span>Capitalize words</span><input type="checkbox" role="switch" @bind="settings.PassphraseCapitalize" @bind:after="SaveSettingsAsync" /><span class="track"></span></label>
+                    <label class="toggle"><span>Add a number</span><input type="checkbox" role="switch" @bind="settings.PassphraseNumber" @bind:after="SaveSettingsAsync" /><span class="track"></span></label>
                 </div>
             }
             else if (mode == Mode.Uuid)
             {
                 <div class="toggle-grid">
-                    <label class="toggle"><span>Uppercase (A-F)</span><input type="checkbox" role="switch" @bind="uuidUppercase" /><span class="track"></span></label>
-                    <label class="toggle"><span>Hyphens</span><input type="checkbox" role="switch" @bind="uuidHyphens" /><span class="track"></span></label>
+                    <label class="toggle"><span>Uppercase (A-F)</span><input type="checkbox" role="switch" @bind="settings.UuidUppercase" @bind:after="SaveSettingsAsync" /><span class="track"></span></label>
+                    <label class="toggle"><span>Hyphens</span><input type="checkbox" role="switch" @bind="settings.UuidHyphens" @bind:after="SaveSettingsAsync" /><span class="track"></span></label>
                 </div>
             }
             else
@@ -90,16 +112,16 @@
                 <div class="toggle-grid">
                     <label class="field">
                         <span>Algorithm</span>
-                        <select id="hash-operation" @bind="hashOperation" @bind:after="Render">
+                        <select id="hash-operation" @bind="settings.HashOperation" @bind:after="OnHashOptionChangedAsync">
                             @foreach (var (operation, label) in Operations)
                             {
                                 <option value="@operation">@label</option>
                             }
                         </select>
                     </label>
-                    @if (TextTransform.IsHash(hashOperation))
+                    @if (TextTransform.IsHash(settings.HashOperation))
                     {
-                        <label class="toggle"><span>Uppercase (A-F)</span><input type="checkbox" role="switch" @bind="hashUppercase" @bind:after="Render" /><span class="track"></span></label>
+                        <label class="toggle"><span>Uppercase (A-F)</span><input type="checkbox" role="switch" @bind="settings.HashUppercase" @bind:after="OnHashOptionChangedAsync" /><span class="track"></span></label>
                     }
                 </div>
             }
@@ -108,7 +130,7 @@
             {
                 <button class="button accent" @onclick="Render">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.7M20 3.5v5.2h-5.2" /></svg>
-                    @(mode == Mode.Uuid ? "Generate UUID" : "Generate Password")
+                    @(mode switch { Mode.Uuid => "Generate UUID", Mode.Passphrase => "Generate Passphrase", _ => "Generate Password" })
                 </button>
             }
         </section>
@@ -127,18 +149,21 @@
     private enum Mode
     {
         Password,
+        Passphrase,
         Uuid,
         Hash,
         About,
     }
 
     private const string RepositoryUrl = "https://github.com/berkguclukol/bg-password-generator";
+    private const string SettingsKey = "bg-password-generator.settings";
     private static readonly TimeSpan NoticeDuration = TimeSpan.FromSeconds(5);
     private static readonly string? Version = typeof(App).Assembly.GetName().Version?.ToString(3);
 
     private static readonly (Mode Tab, string Label)[] Tabs =
     [
         (Mode.Password, "Password"),
+        (Mode.Passphrase, "Passphrase"),
         (Mode.Uuid, "UUID"),
         (Mode.Hash, "Hash / Base64"),
         (Mode.About, "About"),
@@ -158,18 +183,9 @@
     private string result = string.Empty;
     private string detail = string.Empty;
 
-    private int length = PasswordGenerator.DefaultLength;
-    private bool upper = true;
-    private bool lower = true;
-    private bool numbers = true;
-    private bool symbols = true;
-
-    private bool uuidUppercase;
-    private bool uuidHyphens = true;
-
+    // Only options are saved; the text typed for hashing never leaves this field
+    private GeneratorSettings settings = new();
     private string hashInput = string.Empty;
-    private TextOperation hashOperation = TextOperation.Sha256;
-    private bool hashUppercase;
 
     private string? notice;
     private bool noticeFailed;
@@ -179,6 +195,7 @@
     {
         Mode.Hash => "Hash or encode text.",
         Mode.Uuid => "Customize your UUID.",
+        Mode.Passphrase => "Customize your passphrase.",
         _ => "Customize your password.",
     };
 
@@ -186,10 +203,39 @@
     {
         Mode.Hash => "hash",
         Mode.Uuid => "uuid",
+        Mode.Passphrase => "passphrase",
         _ => "password",
     };
 
-    protected override void OnInitialized() => Render();
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            settings = GeneratorSettings.FromJson(await JS.InvokeAsync<string?>("localStorage.getItem", SettingsKey));
+        }
+        catch (JSException)
+        {
+            // Storage can be off, as in some private windows; the defaults work fine
+        }
+        Render();
+    }
+
+    private async Task SaveSettingsAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("localStorage.setItem", SettingsKey, settings.ToJson());
+        }
+        catch (JSException)
+        {
+        }
+    }
+
+    private async Task OnHashOptionChangedAsync()
+    {
+        Render();
+        await SaveSettingsAsync();
+    }
 
     private void SelectMode(Mode selected)
     {
@@ -205,15 +251,19 @@
     {
         switch (mode)
         {
+            case Mode.Passphrase:
+                result = PassphraseGenerator.Generate(settings.PassphraseWords, settings.PassphraseSeparator, settings.PassphraseCapitalize, settings.PassphraseNumber);
+                detail = $"About {PassphraseGenerator.EntropyBits(settings.PassphraseWords, settings.PassphraseNumber):0} bits of entropy · {settings.PassphraseWords} words from the EFF word list";
+                break;
             case Mode.Uuid:
-                result = UuidGenerator.Generate(uuidUppercase, uuidHyphens);
+                result = UuidGenerator.Generate(settings.UuidUppercase, settings.UuidHyphens);
                 detail = "Random UUID (version 4)";
                 break;
             case Mode.Hash:
                 RenderHash();
                 break;
             default:
-                result = PasswordGenerator.Generate(length, lower, upper, numbers, symbols);
+                result = settings.GeneratePassword();
                 detail = $"Strength: {PasswordStrength.Evaluate(result)}";
                 break;
         }
@@ -221,7 +271,7 @@
 
     private void RenderHash()
     {
-        detail = TextTransform.Note(hashOperation);
+        detail = TextTransform.Note(settings.HashOperation);
 
         // An empty box shows nothing rather than the hash of an empty string
         if (hashInput.Length == 0)
@@ -232,7 +282,7 @@
 
         try
         {
-            result = TextTransform.Apply(hashOperation, hashInput, hashUppercase);
+            result = TextTransform.Apply(settings.HashOperation, hashInput, settings.HashUppercase);
         }
         catch (FormatException)
         {

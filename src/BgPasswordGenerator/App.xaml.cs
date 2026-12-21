@@ -9,6 +9,8 @@ public partial class App : Application
 {
     // Shared with the window so closing it also clears a password copied from the taskbar
     private readonly ClipboardGuard _clipboard = new();
+    // Shared with the window too, so the taskbar's copy task uses the options last chosen there
+    private readonly GeneratorSettings _settings = SettingsStore.Load();
     private MainWindow? _window;
 
     public App()
@@ -34,13 +36,14 @@ public partial class App : Application
         switch (command)
         {
             case StartupCommand.CopyPassword:
-                // Default settings, since the app doesn't save any. The process stays alive until the
-                // clipboard is cleared: Windows asks the copying process for the text when it's pasted.
-                await _clipboard.Copy(PasswordGenerator.Generate(PasswordGenerator.DefaultLength, true, true, true, true));
+                // The process stays alive until the clipboard is cleared: Windows asks the copying process
+                // for the text when it's pasted. Saved options with every character type off fall back to defaults.
+                var password = _settings.GeneratePassword();
+                await _clipboard.Copy(password.Length > 0 ? password : new GeneratorSettings().GeneratePassword());
                 ExitIfIdle();
                 break;
             case StartupCommand.CopyUuid:
-                ClipboardGuard.CopyPlain(UuidGenerator.Generate(uppercase: false, hyphens: true));
+                ClipboardGuard.CopyPlain(UuidGenerator.Generate(_settings.UuidUppercase, _settings.UuidHyphens));
                 ExitIfIdle();
                 break;
             case StartupCommand.OpenHash:
@@ -56,7 +59,7 @@ public partial class App : Application
     {
         if (_window is null)
         {
-            _window = new MainWindow(_clipboard);
+            _window = new MainWindow(_clipboard, _settings);
             // The window already clears its password from the clipboard while closing
             _window.Closed += (_, _) => Exit();
         }

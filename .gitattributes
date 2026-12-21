@@ -1,0 +1,2 @@
+# Keep the EFF word list byte-for-byte as published, so its checksum stays verifiable
+src/BgPasswordGenerator.Core/Wordlists/*.txt -text

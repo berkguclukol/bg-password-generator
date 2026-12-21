@@ -7,6 +7,8 @@ A native Windows app for quickly creating passwords and random UUIDs, and for ha
 
 - Passwords are generated with a cryptographically secure random number generator, contain every selected character type and are shuffled.
 - Copied passwords are kept out of Windows clipboard history (Win+V) and cloud clipboard sync, and are cleared after 30 seconds or when the window closes, unless something else was copied since.
+- Passphrases such as `velvet-rocket-humble-oyster-crane-tulip`, made of words from the [EFF Large Wordlist](https://www.eff.org/dice), with a word count, separator, capitals and an optional digit, and their entropy shown in bits.
+- Remembers your options (never generated values) between runs.
 - Random UUIDs (version 4), optionally uppercase or without hyphens. UUIDs are copied normally since they aren't secrets.
 - MD5, SHA-1, SHA-256 and SHA-512 hashes and Base64 encoding of text, as you type. Results are copied the same guarded way as passwords. MD5 and SHA-1 are broken and only suit checksums, and Base64 isn't encryption.
 - Taskbar shortcuts: right-click the app's taskbar button for **Copy new password** and **Copy new UUID**, which copy without opening the window, and **Hash or encode text**. The app runs as a single window; launching it again brings that window forward.
@@ -19,7 +21,7 @@ See [PRIVACY.md](PRIVACY.md) for exactly what the app does with your data, the c
 
 WinUI 3 (Windows App SDK) on .NET 10.
 
-- `src/BgPasswordGenerator.Core` — password and UUID generation, strength rules, hashing and Base64 (plain .NET, no UI)
+- `src/BgPasswordGenerator.Core` — password, passphrase and UUID generation, strength rules, hashing, Base64 and saved options (plain .NET, no UI)
 - `src/BgPasswordGenerator` — WinUI 3 app, unpackaged and self-contained
 - `src/BgPasswordGenerator.Web` — web version with the same screens (Blazor WebAssembly), sharing the core library
 - `tests/BgPasswordGenerator.Tests` — xUnit tests for the core library
@@ -94,4 +96,4 @@ This needs the [GitHub CLI](https://cli.github.com) signed in. It creates a GitH
 
 ## License
 
-MIT
+MIT. The passphrase word list is the [EFF Large Wordlist](https://www.eff.org/dice) by the Electronic Frontier Foundation, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); see [src/BgPasswordGenerator.Core/Wordlists](src/BgPasswordGenerator.Core/Wordlists/README.md).
